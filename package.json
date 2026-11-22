@@ -1,0 +1,14 @@
+{
+  "name": "bookmyshow-epiq-watch",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "playwright test",
+    "watch": "caffeinate -i node watch.js",
+    "check": "node watch.js --once",
+    "test-alarm": "node watch.js --test-alarm"
+  },
+  "description": "Check/alarm when an EPIQ show opens at Broadway Cinemas, Coimbatore",
+  "devDependencies": {
+    "@playwright/test": "^1.64.0"
+  }
+}

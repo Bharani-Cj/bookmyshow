@@ -1,0 +1,28 @@
+# dependencies
+node_modules/
+
+# next.js
+.next/
+out/
+next-env.d.ts
+
+# build / tooling
+*.tsbuildinfo
+coverage/
+
+# prisma generated client
+src/generated/
+
+# playwright artifacts
+test-results/
+playwright-report/
+.playwright/
+
+# env & secrets
+.env
+.env.*
+!.env.example
+
+# logs / os
+*.log
+.DS_Store
