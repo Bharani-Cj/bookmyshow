@@ -1,0 +1,190 @@
+@import 'tailwindcss';
+
+/*
+ * Ticket Bell — tokens.
+ * Ink + paper for the frame; ticket-roll colours encode the kind of alert;
+ * BookMyShow's availability colours are used only for showtimes; red only when something rings.
+ */
+:root {
+  --paper: #f1f2f6;
+  --surface: #ffffff;
+  --ink: #1d1a33;
+  --ink-2: #4a4763;
+  --ink-3: #7d7a93;
+  --line: #dcdce6;
+  --line-strong: #c4c3d3;
+
+  --stub-open: #fbe0c9;
+  --stub-date: #d6e3fa;
+  --stub-seats: #cfeedc;
+  --stub-new: #e4dafa;
+
+  --avail: #12804a;
+  --fast: #a76b06;
+  --full: #c9501a;
+  --sold: #9896ab;
+
+  --ring: #d81f37;
+  --ring-deep: #a3132a;
+  --on-ring: #ffffff;
+  --focus: #3b5bdb;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #14121d;
+    --surface: #1e1b2b;
+    --ink: #eeedf6;
+    --ink-2: #bdbad0;
+    --ink-3: #8b88a2;
+    --line: #322f47;
+    --line-strong: #46425f;
+
+    --stub-open: #4a3424;
+    --stub-date: #243451;
+    --stub-seats: #1c3f2f;
+    --stub-new: #352b55;
+
+    --avail: #4fd18b;
+    --fast: #e8b24a;
+    --full: #f08a5d;
+    --sold: #6f6c85;
+
+    --ring: #e8324a;
+    --ring-deep: #b41d33;
+    --focus: #8ea6ff;
+  }
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-stub-open: var(--stub-open);
+  --color-stub-date: var(--stub-date);
+  --color-stub-seats: var(--stub-seats);
+  --color-stub-new: var(--stub-new);
+  --color-avail: var(--avail);
+  --color-fast: var(--fast);
+  --color-full: var(--full);
+  --color-sold: var(--sold);
+  --color-ring: var(--ring);
+  --color-ring-deep: var(--ring-deep);
+  --color-on-ring: var(--on-ring);
+  --color-focus: var(--focus);
+
+  --font-display: var(--font-big-shoulders), 'Arial Narrow', sans-serif;
+  --font-sans: var(--font-schibsted), ui-sans-serif, system-ui, sans-serif;
+}
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--paper);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* Display type: Big Shoulders at its largest optical size, tight like a marquee. */
+.display {
+  font-family: var(--font-display);
+  font-variation-settings: 'opsz' 72;
+  letter-spacing: 0.005em;
+  line-height: 0.95;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+::selection {
+  background: var(--stub-date);
+}
+
+/* ── Ticket stub: body + perforated stub with punched notches ───────────── */
+.ticket {
+  --notch: 11px;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 11.5rem;
+  background: var(--surface);
+  border-radius: 14px;
+  box-shadow: 0 1px 0 var(--line), 0 0 0 1px var(--line);
+}
+.ticket-stub {
+  position: relative;
+  border-radius: 0 14px 14px 0;
+  background: var(--stub, var(--stub-open));
+  /* punched half-circles where the stub tears off */
+  -webkit-mask: radial-gradient(circle var(--notch) at 0 0, #0000 98%, #000) top left / 100% 51% no-repeat,
+    radial-gradient(circle var(--notch) at 0 100%, #0000 98%, #000) bottom left / 100% 51% no-repeat;
+  mask: radial-gradient(circle var(--notch) at 0 0, #0000 98%, #000) top left / 100% 51% no-repeat,
+    radial-gradient(circle var(--notch) at 0 100%, #0000 98%, #000) bottom left / 100% 51% no-repeat;
+}
+.ticket-stub::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: calc(var(--notch) + 4px);
+  bottom: calc(var(--notch) + 4px);
+  border-left: 2px dashed color-mix(in oklab, var(--ink) 22%, transparent);
+}
+@media (max-width: 640px) {
+  .ticket {
+    grid-template-columns: 1fr;
+  }
+  .ticket-stub {
+    border-radius: 0 0 14px 14px;
+    -webkit-mask: radial-gradient(circle var(--notch) at 0 0, #0000 98%, #000) top left / 51% 100% no-repeat,
+      radial-gradient(circle var(--notch) at 100% 0, #0000 98%, #000) top right / 51% 100% no-repeat;
+    mask: radial-gradient(circle var(--notch) at 0 0, #0000 98%, #000) top left / 51% 100% no-repeat,
+      radial-gradient(circle var(--notch) at 100% 0, #0000 98%, #000) top right / 51% 100% no-repeat;
+  }
+  .ticket-stub::before {
+    left: calc(var(--notch) + 4px);
+    right: calc(var(--notch) + 4px);
+    top: 0;
+    bottom: auto;
+    border-left: 0;
+    border-top: 2px dashed color-mix(in oklab, var(--ink) 22%, transparent);
+  }
+}
+
+/* ── Ringing: the one loud moment ───────────────────────────────────────── */
+.ringing-band {
+  background: repeating-linear-gradient(-45deg, var(--ring) 0 22px, color-mix(in oklab, var(--ring) 88%, black) 22px 44px);
+  color: var(--on-ring);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bell-swing {
+    transform-origin: 50% 8%;
+    animation: bell 1.6s ease-in-out infinite;
+  }
+  @keyframes bell {
+    0%, 55%, 100% { transform: rotate(0); }
+    10% { transform: rotate(16deg); }
+    20% { transform: rotate(-14deg); }
+    30% { transform: rotate(10deg); }
+    40% { transform: rotate(-6deg); }
+  }
+}
+
+/* Thin scrollbars for horizontal strips */
+.strip {
+  scrollbar-width: thin;
+  scroll-snap-type: x proximity;
+}
+.strip > * {
+  scroll-snap-align: start;
+}

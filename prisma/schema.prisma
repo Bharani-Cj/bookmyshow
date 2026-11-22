@@ -1,0 +1,224 @@
+// BookMyShow alerts — data model.
+// Run `npm run db:migrate` after changing this file.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// What a watch is waiting for.
+enum WatchKind {
+  /// First bookable show for a movie (any date, or one of the chosen dates).
+  BOOKINGS_OPEN
+  /// Bookings are already open, but the chosen day isn't yet — ring when it opens.
+  DATE_OPEN
+  /// Shows exist but are sold out / nearly full — ring when seats free up.
+  SEATS_AVAILABLE
+  /// Anything new lands at the theatre (new movie, format or day).
+  NEW_AT_VENUE
+}
+
+enum WatchState {
+  ACTIVE
+  PAUSED
+  /// Fired and not re-arming; kept for history.
+  TRIGGERED
+  /// Every target date is in the past.
+  EXPIRED
+}
+
+enum AlertStatus {
+  /// Being re-sent until someone acknowledges it.
+  RINGING
+  ACKNOWLEDGED
+  /// Hit the watch's repeat limit without an acknowledgement.
+  EXHAUSTED
+  CANCELLED
+}
+
+/// Theatre directory, filled in as theatres are seen on BookMyShow.
+model Venue {
+  code       String   @id // e.g. BWCB
+  name       String // "Broadway Cinemas: Coimbatore"
+  slug       String // "broadway-cinemas-coimbatore"
+  regionSlug String // "coimbatore"
+  address    String?
+  latitude   Float?
+  longitude  Float?
+  isFavorite Boolean  @default(false)
+  lastSeenAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  watches    Watch[]
+
+  @@index([regionSlug])
+}
+
+/// WhatsApp recipients.
+model Contact {
+  id         String           @id @default(cuid())
+  name       String
+  phone      String           @unique // E.164, e.g. +919876543210
+  isDefault  Boolean          @default(true)
+  createdAt  DateTime         @default(now())
+  watches    WatchRecipient[]
+  deliveries AlertDelivery[]
+}
+
+model Watch {
+  id    String     @id @default(cuid())
+  name  String
+  kind  WatchKind
+  state WatchState @default(ACTIVE)
+
+  // where
+  regionSlug String
+  venueCode  String?
+  venue      Venue?  @relation(fields: [venueCode], references: [code])
+
+  // what
+  movieTitle     String?
+  movieSlug      String?
+  /// The movie's default event code (synopsis page); variants have their own codes below.
+  movieEventCode String?
+  /// BookMyShow event group (EG…) — ties together every language/format variant of a movie.
+  movieGroupCode String?
+  /// Specific event codes (ET…) — each language/format has its own.
+  eventCodes     String[]
+  posterUrl      String?
+  language       String?
+  /// Any-of match against the show's format/screen, e.g. ["EPIQ", "IMAX"].
+  formats        String[]
+  /// yyyymmdd. Empty = any date.
+  dates          String[]
+  timeFrom       String? // "HH:mm"
+  timeTo         String?
+  /// SEATS_AVAILABLE: seat categories that must have seats, e.g. ["ELITE"].
+  seatCategories String[]
+  minShows       Int      @default(1)
+
+  // how to alert
+  checkEverySec  Int     @default(300)
+  repeatEverySec Int     @default(120)
+  /// 0 = keep repeating until acknowledged.
+  maxRepeats     Int     @default(0)
+  /// Keep watching after an alert and ring again for new shows.
+  rearm          Boolean @default(false)
+  desktopAlarm   Boolean @default(false)
+  note           String?
+
+  // runtime
+  lastStatus      String?
+  lastSummary     String?
+  lastCheckedAt   DateTime?
+  nextCheckAt     DateTime  @default(now())
+  failureStreak   Int       @default(0)
+  /// Show keys that already caused an alert (or the NEW_AT_VENUE baseline).
+  seenKeys        String[]
+  baselineAt      DateTime?
+
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+  recipients WatchRecipient[]
+  checks     CheckRun[]
+  alerts     Alert[]
+
+  @@index([state, nextCheckAt])
+}
+
+model WatchRecipient {
+  watchId   String
+  contactId String
+  watch     Watch   @relation(fields: [watchId], references: [id], onDelete: Cascade)
+  contact   Contact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@id([watchId, contactId])
+}
+
+/// One row per check of a watch against BookMyShow.
+model CheckRun {
+  id         String   @id @default(cuid())
+  watchId    String
+  watch      Watch    @relation(fields: [watchId], references: [id], onDelete: Cascade)
+  status     String
+  summary    String
+  /// Matching shows (trimmed) and per-date facts, for the UI.
+  details    Json?
+  fetches    Int      @default(0)
+  durationMs Int
+  createdAt  DateTime @default(now())
+
+  @@index([watchId, createdAt])
+}
+
+model Alert {
+  id              String          @id @default(cuid())
+  watchId         String
+  watch           Watch           @relation(fields: [watchId], references: [id], onDelete: Cascade)
+  status          AlertStatus     @default(RINGING)
+  title           String
+  body            String
+  bookingUrl      String?
+  /// Secret used in the acknowledge link.
+  token           String          @unique
+  /// Short code people can reply with ("OK 4821").
+  ackCode         String
+  repeatEverySec  Int
+  maxRepeats      Int
+  attempts        Int             @default(0)
+  nextSendAt      DateTime?
+  lastSentAt      DateTime?
+  acknowledgedAt  DateTime?
+  acknowledgedVia String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  deliveries      AlertDelivery[]
+
+  @@index([status, nextSendAt])
+}
+
+model AlertDelivery {
+  id                String   @id @default(cuid())
+  alertId           String
+  alert             Alert    @relation(fields: [alertId], references: [id], onDelete: Cascade)
+  contactId         String?
+  contact           Contact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  phone             String?
+  channel           String // whatsapp | desktop
+  provider          String
+  attempt           Int
+  ok                Boolean
+  providerMessageId String?
+  error             String?
+  createdAt         DateTime @default(now())
+
+  @@index([alertId, createdAt])
+  @@index([phone, createdAt])
+}
+
+/// WhatsApp replies received through a provider webhook.
+model InboundMessage {
+  id        String   @id @default(cuid())
+  provider  String
+  fromPhone String
+  body      String
+  alertIds  String[]
+  createdAt DateTime @default(now())
+}
+
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+/// Short-lived cache of parsed BookMyShow pages (explorer, movie picker).
+model BmsCache {
+  key       String   @id
+  data      Json
+  fetchedAt DateTime @default(now())
+}

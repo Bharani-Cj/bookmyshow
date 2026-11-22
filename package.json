@@ -1,14 +1,51 @@
 {
-  "name": "bookmyshow-epiq-watch",
-  "version": "1.0.0",
+  "name": "bms-alerts",
+  "version": "2.0.0",
+  "private": true,
+  "description": "BookMyShow ticket watcher with WhatsApp alerts that repeat until you acknowledge them",
+  "type": "module",
   "scripts": {
-    "test": "playwright test",
-    "watch": "caffeinate -i node watch.js",
-    "check": "node watch.js --once",
-    "test-alarm": "node watch.js --test-alarm"
+    "dev": "concurrently -k -n web,worker -c cyan,magenta \"next dev\" \"tsx watch --clear-screen=false worker/index.ts\"",
+    "dev:web": "next dev",
+    "dev:worker": "tsx watch --clear-screen=false worker/index.ts",
+    "build": "prisma generate && next build",
+    "start": "concurrently -k -n web,worker -c cyan,magenta \"next start\" \"tsx worker/index.ts\"",
+    "worker": "tsx worker/index.ts",
+    "check": "tsx scripts/check.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:migrate": "prisma migrate dev && prisma generate",
+    "db:deploy": "prisma migrate deploy && prisma generate",
+    "db:seed": "tsx prisma/seed.ts",
+    "db:studio": "prisma studio",
+    "fixtures": "tsx scripts/capture-fixtures.ts",
+    "postinstall": "prisma generate"
   },
-  "description": "Check/alarm when an EPIQ show opens at Broadway Cinemas, Coimbatore",
+  "dependencies": {
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "clsx": "2.1.1",
+    "dotenv": "18.0.10",
+    "lucide-react": "1.77.0",
+    "next": "16.4.6",
+    "pg": "8.23.1",
+    "playwright": "1.64.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
+  },
   "devDependencies": {
-    "@playwright/test": "^1.64.0"
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "22.20.5",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "concurrently": "10.0.7",
+    "prisma": "7.10.1",
+    "tailwindcss": "4.3.5",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "vitest": "5.1.1"
   }
 }
