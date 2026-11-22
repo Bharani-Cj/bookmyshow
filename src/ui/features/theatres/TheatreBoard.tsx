@@ -12,7 +12,7 @@ import { isBrandedScreen, Poster, ShowtimePill, showPrice } from '../../componen
 import { Button, Chip, LinkButton, Notice, Spinner } from '../../components/ui';
 import { Fmt } from '../../format';
 
-export function TheatreBoard({ code, date, regionSlug, defaultVenueCode }: { code: string; date?: string; regionSlug: string; defaultVenueCode: string | null }) {
+export function TheatreBoard({ code, name: initialName, date, regionSlug, defaultVenueCode }: { code: string; name?: string; date?: string; regionSlug: string; defaultVenueCode: string | null }) {
   const [day, setDay] = useState(date ?? DateCode.today());
   const [t, setT] = useState<TheatreDTO | null>(null);
   const [loading, setLoading] = useState(true);
@@ -43,7 +43,7 @@ export function TheatreBoard({ code, date, regionSlug, defaultVenueCode }: { cod
   }, [day, load]);
 
   const venue = t?.venue;
-  const name = venue?.name ?? t?.day.venue.name ?? code;
+  const name = venue?.name ?? t?.day.venue.name ?? (initialName && initialName !== code ? initialName : code);
   const n = splitVenueName(name);
   const served = t?.day.servedDate;
   const swapped = t && served !== t.day.requestedDate;

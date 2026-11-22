@@ -309,7 +309,7 @@ function MoviePicker({
 }) {
   const [tab, setTab] = useState<MovieTab>(venue ? 'venue' : 'link');
   const [data, setData] = useState<MovieSearchDTO | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [q, setQ] = useState('');
   const [link, setLink] = useState('');
   const [resolving, setResolving] = useState(false);

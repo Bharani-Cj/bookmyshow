@@ -17,5 +17,5 @@ export default async function TheatrePage({ params, searchParams }: { params: Pr
   const venue = await c.repos.venues.find(code);
   if (!venue) notFound();
   const settings = await c.settings.get();
-  return <TheatreBoard code={code} date={date} regionSlug={venue.regionSlug} defaultVenueCode={settings.defaultVenueCode} />;
+  return <TheatreBoard code={code} name={venue.name} date={date} regionSlug={venue.regionSlug} defaultVenueCode={settings.defaultVenueCode} />;
 }

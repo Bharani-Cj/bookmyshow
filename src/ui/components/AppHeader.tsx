@@ -30,10 +30,10 @@ export function AppHeader({ initial }: { initial: Status }) {
   const online = data.worker?.online ?? false;
 
   return (
-    <header className="bg-ink text-paper">
+    <header className="bg-header text-on-header">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4 sm:px-6">
         <Link href="/" className="flex items-center gap-2" aria-label="Ticket Bell home">
-          <span className="grid size-8 place-items-center rounded-full bg-paper text-ink">
+          <span className="grid size-8 place-items-center rounded-full bg-on-header text-header">
             <Bell className="size-4" strokeWidth={2.5} aria-hidden />
           </span>
           <span className="display text-[26px] font-extrabold">Ticket Bell</span>
@@ -42,7 +42,7 @@ export function AppHeader({ initial }: { initial: Status }) {
           {NAV.map((n) => {
             const active = n.href === '/' ? path === '/' || path.startsWith('/watches') : path.startsWith(n.href);
             return (
-              <Link key={n.href} href={n.href} aria-current={active ? 'page' : undefined} className={clsx('rounded-full px-3 py-1.5 text-sm font-medium', active ? 'bg-paper/15 text-paper' : 'text-paper/70 hover:text-paper')}>
+              <Link key={n.href} href={n.href} aria-current={active ? 'page' : undefined} className={clsx('rounded-full px-3 py-1.5 text-sm font-medium', active ? 'bg-on-header/15 text-on-header' : 'text-on-header/70 hover:text-on-header')}>
                 {n.label}
               </Link>
             );
@@ -54,7 +54,7 @@ export function AppHeader({ initial }: { initial: Status }) {
               {data.ringing} ringing
             </Link>
           ) : null}
-          <span className="flex items-center gap-2 text-[13px] text-paper/80" title={online ? 'The worker is checking BookMyShow' : 'Start the worker: npm run dev (or npm run worker)'}>
+          <span className="flex items-center gap-2 text-[13px] text-on-header/80" title={online ? 'The worker is checking BookMyShow' : 'Start the worker: npm run dev (or npm run worker)'}>
             <span className={clsx('size-2 rounded-full', online ? 'bg-[#4fd18b]' : 'bg-[#f08a5d]')} aria-hidden />
             {online ? 'Watching' : 'Worker offline'}
           </span>
@@ -64,7 +64,7 @@ export function AppHeader({ initial }: { initial: Status }) {
         {NAV.map((n) => {
           const active = n.href === '/' ? path === '/' || path.startsWith('/watches') : path.startsWith(n.href);
           return (
-            <Link key={n.href} href={n.href} aria-current={active ? 'page' : undefined} className={clsx('rounded-full px-3 py-1.5 text-sm font-medium', active ? 'bg-paper/15' : 'text-paper/70')}>
+            <Link key={n.href} href={n.href} aria-current={active ? 'page' : undefined} className={clsx('rounded-full px-3 py-1.5 text-sm font-medium', active ? 'bg-on-header/15' : 'text-on-header/70')}>
               {n.label}
             </Link>
           );

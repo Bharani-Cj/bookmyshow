@@ -28,6 +28,9 @@
   --ring-deep: #a3132a;
   --on-ring: #ffffff;
   --focus: #3b5bdb;
+
+  --header: #1d1a33;
+  --on-header: #f1f2f6;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -53,6 +56,9 @@
     --ring: #e8324a;
     --ring-deep: #b41d33;
     --focus: #8ea6ff;
+
+    --header: #0d0b14;
+    --on-header: #eeedf6;
   }
 }
 
@@ -76,6 +82,8 @@
   --color-ring-deep: var(--ring-deep);
   --color-on-ring: var(--on-ring);
   --color-focus: var(--focus);
+  --color-header: var(--header);
+  --color-on-header: var(--on-header);
 
   --font-display: var(--font-big-shoulders), 'Arial Narrow', sans-serif;
   --font-sans: var(--font-schibsted), ui-sans-serif, system-ui, sans-serif;

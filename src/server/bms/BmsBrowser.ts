@@ -85,7 +85,7 @@ export class BmsBrowser {
     const attempts = 3;
     for (let attempt = 1; ; attempt++) {
       try {
-        return await this.load(url, slices);
+        return await this.withWatchdog(this.load(url, slices), url);
       } catch (err) {
         const blocked = err instanceof BmsBlockedError;
         if (blocked) this.stats.blocked++;
@@ -97,6 +97,28 @@ export class BmsBrowser {
         await this.close();
         await sleep(wait);
       }
+    }
+  }
+
+  /**
+   * Playwright calls other than goto() have no timeout of their own; if Firefox wedges (e.g. after
+   * the Mac sleeps) a load could hang forever and block every queued request. Bound the whole load
+   * and restart Firefox when it's exceeded.
+   */
+  private async withWatchdog<T>(work: Promise<T>, url: string): Promise<T> {
+    const limit = this.opts.timeoutMs + 20_000;
+    let timer: NodeJS.Timeout | undefined;
+    const watchdog = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        void this.close();
+        reject(new Error(`Timeout: loading ${url} took over ${Math.round(limit / 1000)}s — Firefox restarted`));
+      }, limit);
+    });
+    try {
+      return await Promise.race([work, watchdog]);
+    } finally {
+      clearTimeout(timer);
+      work.catch(() => undefined);
     }
   }
 
