@@ -16,7 +16,7 @@ export class NotFoundError extends Error {
 /** The website needs BookMyShow, which only the worker can load, and the worker isn't running. */
 export class WorkerOfflineError extends Error {
   constructor() {
-    super("The worker isn't running, so BookMyShow can't be loaded. Start it with npm run worker.");
+    super("The worker isn't running, so BookMyShow can't be loaded. Check the worker service on Railway.");
     this.name = 'WorkerOfflineError';
   }
 }

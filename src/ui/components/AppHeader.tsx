@@ -54,7 +54,7 @@ export function AppHeader({ initial }: { initial: Status }) {
               {data.ringing} ringing
             </Link>
           ) : null}
-          <span className="flex items-center gap-2 text-[13px] text-on-header/80" title={online ? 'The worker is checking BookMyShow' : 'Start the worker: npm run dev (or npm run worker)'}>
+          <span className="flex items-center gap-2 text-[13px] text-on-header/80" title={online ? 'The worker is checking BookMyShow' : 'The worker is offline: check the worker service on Railway'}>
             <span className={clsx('size-2 rounded-full', online ? 'bg-[#4fd18b]' : 'bg-[#f08a5d]')} aria-hidden />
             {online ? 'Watching' : 'Worker offline'}
           </span>

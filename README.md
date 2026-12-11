@@ -47,22 +47,28 @@ stopped — the header shows *Worker offline* when that happens.
 | `npm run fixtures` | re-capture BookMyShow pages into `tests/fixtures/` |
 | `npm run db:migrate` | create a migration after editing `prisma/schema.prisma` |
 
-### Website on Vercel, worker on your Mac
+### Hosting: website on Vercel, worker on Railway
 
-Vercel can host the website but can't run the worker or the Firefox browser. So the worker runs
-on your Mac, against the same database, and the website hands it every BookMyShow lookup
-(theatre showtimes, movie search, pasted links, theatre refresh) through the `Lookup` table.
-This is automatic on Vercel (`BMS_VIA=worker`).
+Vercel can host the website but can't run the worker or the Firefox browser, so the worker runs
+as its own always-on service on Railway, against the same database. The website hands it every
+BookMyShow lookup (theatre showtimes, movie search, pasted links, theatre refresh) through the
+`Lookup` table. This is automatic on Vercel (`BMS_VIA=worker`).
 
-1. Give the Vercel project a Postgres database. Each deploy creates or updates the tables
-   (`vercel-build` runs `prisma migrate deploy`). With Supabase, set `DATABASE_URL` to the
-   **transaction pooler** (port 6543; the session pooler runs out of connections on Vercel) and
-   `DIRECT_DATABASE_URL` to the **session pooler** (port 5432, for migrations).
-2. In your Mac's `.env`, set `DATABASE_URL` to that database and
-   `APP_URL=https://<your-project>.vercel.app` (the acknowledge links in WhatsApp messages).
-3. `npm run db:seed` once, then keep `npm run worker` running.
-4. Put the WhatsApp settings in both places: Vercel's environment variables (settings page, test
-   message, reply webhooks) and your Mac's `.env` (the worker sends the alerts).
+1. **Database.** Give the Vercel project a Postgres database. Each Vercel deploy creates or
+   updates the tables (`vercel-build` runs `prisma migrate deploy`). With Supabase, set
+   `DATABASE_URL` to the **transaction pooler** (port 6543; the session pooler runs out of
+   connections on Vercel) and `DIRECT_DATABASE_URL` to the **session pooler** (port 5432, for
+   migrations).
+2. **Worker.** On Railway, create a project from this GitHub repo. `railway.json` builds
+   `worker.Dockerfile` (Node 22 + Playwright's Firefox) and keeps one copy running, restarted on
+   crash and redeployed when worker code changes. Set its variables: `DATABASE_URL` (the same
+   transaction pooler URL), `APP_URL=https://<your-project>.vercel.app` (the acknowledge links in
+   WhatsApp messages) and the WhatsApp settings.
+3. **WhatsApp settings** go in both places: Vercel (settings page, test message, reply webhooks)
+   and Railway (the worker sends the alerts).
+
+Run only one worker per database, or every alert is checked and sent twice. The worker can also
+run on any computer that stays on (`npm run worker` with the same `.env`).
 
 While the worker is stopped the website still opens, but theatre showtimes and movie search
 say *The worker isn't running*.

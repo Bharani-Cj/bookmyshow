@@ -262,7 +262,7 @@ function WorkerSection({ worker }: { worker: WorkerStatusDTO }) {
           </>
         ) : (
           <>
-            Not running{worker.lastBeatAt ? ` (last seen ${Fmt.ago(worker.lastBeatAt)})` : ''}. Nothing is checked and no reminders go out until it is. Start it with <code className="rounded bg-ink/8 px-1">npm run dev</code> or <code className="rounded bg-ink/8 px-1">npm run worker</code>.
+            Not running{worker.lastBeatAt ? ` (last seen ${Fmt.ago(worker.lastBeatAt)})` : ''}. Nothing is checked and no reminders go out until it is. Check the worker service on Railway (or run <code className="rounded bg-ink/8 px-1">npm run worker</code> on a computer that stays on).
           </>
         )}
       </p>

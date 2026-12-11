@@ -68,8 +68,8 @@ function SetupNotices({ data }: { data: DashboardDTO }) {
   if (!data.worker.online)
     items.push(
       <Notice key="worker" tone="bad">
-        <strong>The worker isn&apos;t running</strong>, so nothing is being checked. Start everything with <code className="rounded bg-ink/8 px-1">npm run dev</code>, or just the worker with{' '}
-        <code className="rounded bg-ink/8 px-1">npm run worker</code>.
+        <strong>The worker isn&apos;t running</strong>, so nothing is being checked. Check the worker service on Railway (or run{' '}
+        <code className="rounded bg-ink/8 px-1">npm run worker</code> on a computer that stays on).
       </Notice>,
     );
   if (!data.contacts.length)

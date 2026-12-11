@@ -1,0 +1,16 @@
+# Keep secrets and local build output out of the worker image (worker.Dockerfile).
+.git
+.env
+.env.*
+!.env.example
+node_modules
+.next
+src/generated
+tests
+test-results
+playwright-report
+.playwright
+.vercel
+.mcp.json
+*.log
+.DS_Store
