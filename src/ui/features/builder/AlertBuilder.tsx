@@ -310,6 +310,7 @@ function MoviePicker({
   const [tab, setTab] = useState<MovieTab>(venue ? 'venue' : 'link');
   const [data, setData] = useState<MovieSearchDTO | null>(null);
   const [loading, setLoading] = useState(true);
+  const [searchError, setSearchError] = useState<string | null>(null);
   const [q, setQ] = useState('');
   const [link, setLink] = useState('');
   const [resolving, setResolving] = useState(false);
@@ -318,10 +319,15 @@ function MoviePicker({
   useEffect(() => {
     let live = true;
     setLoading(true);
+    setSearchError(null);
     api
       .movies(venue?.code)
       .then((r) => live && setData(r))
-      .catch(() => live && setData({ atVenue: [], listings: [] }))
+      .catch((e: unknown) => {
+        if (!live) return;
+        setData({ atVenue: [], listings: [] });
+        setSearchError(e instanceof Error ? e.message : 'Could not load movies from BookMyShow.');
+      })
       .finally(() => live && setLoading(false));
     if (!venue) setTab((t) => (t === 'venue' ? 'link' : t));
     return () => {
@@ -434,7 +440,8 @@ function MoviePicker({
               <Spinner /> Reading {tab === 'venue' && venue ? splitVenueName(venue.name).name : 'BookMyShow'}… (a few seconds the first time)
             </p>
           ) : null}
-          {!loading && tab === 'venue' ? (
+          {!loading && searchError ? <Notice tone="bad">{searchError}</Notice> : null}
+          {!loading && !searchError && tab === 'venue' ? (
             atVenue.length ? (
               <ul className="grid gap-2 sm:grid-cols-2">
                 {atVenue.map((m) => (
@@ -466,7 +473,7 @@ function MoviePicker({
               <p className="text-sm text-ink-3">{needle ? 'No movie at this theatre matches.' : 'No shows listed at this theatre right now.'} Not showing here yet? Use “Paste a link”.</p>
             )
           ) : null}
-          {!loading && tab === 'city' ? (
+          {!loading && !searchError && tab === 'city' ? (
             listings.length ? (
               <ul className="grid gap-2 sm:grid-cols-2">
                 {listings.slice(0, 40).map((m) => (
