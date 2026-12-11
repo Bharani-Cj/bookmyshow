@@ -21,9 +21,24 @@ export class AppConfig {
     return this.str('DATABASE_URL');
   }
 
-  /** Base URL used for links inside WhatsApp messages (acknowledge page). */
+  /**
+   * Base URL used for links inside WhatsApp messages (acknowledge page). On Vercel it defaults to
+   * the project's production address.
+   */
   get appUrl(): string {
-    return this.str('APP_URL', 'http://localhost:3000').replace(/\/+$/, '');
+    const vercel = this.str('VERCEL_PROJECT_PRODUCTION_URL');
+    return this.str('APP_URL', vercel ? `https://${vercel}` : 'http://localhost:3000').replace(/\/+$/, '');
+  }
+
+  /**
+   * Who loads BookMyShow pages for the website:
+   *   browser — this process runs Firefox itself (your Mac, a server)
+   *   worker  — hand each lookup to the worker through the database (hosts that can't run a
+   *             browser; the default on Vercel)
+   */
+  get bmsVia(): 'browser' | 'worker' {
+    const fallback = this.str('VERCEL') ? 'worker' : 'browser';
+    return this.str('BMS_VIA', fallback).toLowerCase() === 'worker' ? 'worker' : 'browser';
   }
 
   get whatsappProvider(): WhatsAppProviderId {

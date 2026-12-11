@@ -27,6 +27,8 @@ export function handle<A extends unknown[]>(fn: (...args: A) => Promise<unknown>
       if (is(err, 'NotFoundError')) return NextResponse.json({ error: err.message }, { status: 404 });
       if (is(err, 'BmsBlockedError')) return NextResponse.json({ error: err.message }, { status: 503 });
       if (is(err, 'BmsLayoutError')) return NextResponse.json({ error: err.message }, { status: 502 });
+      if (is(err, 'WorkerOfflineError')) return NextResponse.json({ error: err.message }, { status: 503 });
+      if (is(err, 'WorkerTimeoutError')) return NextResponse.json({ error: err.message }, { status: 504 });
       log.error('unhandled', err);
       return NextResponse.json({ error: err instanceof Error ? err.message : 'Something went wrong' }, { status: 500 });
     }

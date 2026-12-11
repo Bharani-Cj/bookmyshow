@@ -4,14 +4,18 @@ import { BmsBrowser } from './bms/BmsBrowser';
 import { BmsClient } from './bms/BmsClient';
 import { AppConfig } from './config/AppConfig';
 import { createDb, type Db } from './db';
+import { LookupProcessor } from './lookups/LookupProcessor';
+import { LookupRelay } from './lookups/LookupRelay';
 import { DesktopAlarm } from './notify/DesktopAlarm';
 import { WhatsAppProviderFactory } from './notify/whatsapp/providers';
 import type { WhatsAppProvider } from './notify/whatsapp/WhatsAppProvider';
 import { AlertRepository } from './repositories/AlertRepository';
 import { ContactRepository, KeyValueRepository, VenueRepository } from './repositories/DirectoryRepository';
+import { LookupRepository } from './repositories/LookupRepository';
 import { WatchRepository } from './repositories/WatchRepository';
 import { CatalogService } from './services/CatalogService';
 import { ContactService } from './services/ContactService';
+import { RelayedCatalogService } from './services/RelayedCatalogService';
 import { SettingsService } from './services/SettingsService';
 import { WatchService } from './services/WatchService';
 import { WebhookService } from './services/WebhookService';
@@ -37,13 +41,17 @@ export class AppContainer {
     venues: VenueRepository;
     contacts: ContactRepository;
     kv: KeyValueRepository;
+    lookups: LookupRepository;
   };
 
   readonly settings: SettingsService;
   readonly alerts: AlertService;
   readonly engine: WatchEngine;
   readonly watches: WatchService;
+  /** What the website uses. With BMS_VIA=worker, BookMyShow lookups are handed to the worker. */
   readonly catalog: CatalogService;
+  /** Worker side: answers the lookups the website handed over, using its own browser. */
+  readonly lookupProcessor: LookupProcessor;
   readonly contacts: ContactService;
   readonly webhooks: WebhookService;
 
@@ -61,6 +69,7 @@ export class AppContainer {
       venues: new VenueRepository(this.db),
       contacts: new ContactRepository(this.db),
       kv: new KeyValueRepository(this.db),
+      lookups: new LookupRepository(this.db),
     };
     const r = this.repos;
 
@@ -68,7 +77,12 @@ export class AppContainer {
     this.alerts = new AlertService(r.alerts, r.contacts, this.whatsapp, this.desktop, this.composer);
     this.engine = new WatchEngine(r.watches, r.alerts, r.venues, new ProbeFactory(this.bms), this.alerts, this.composer);
     this.watches = new WatchService(r.watches, r.alerts, r.venues, r.contacts, this.settings);
-    this.catalog = new CatalogService(this.bms, r.venues, r.kv, this.settings);
+    const catalog = new CatalogService(this.bms, r.venues, r.kv, this.settings);
+    this.catalog =
+      config.bmsVia === 'worker'
+        ? new RelayedCatalogService(new LookupRelay(r.lookups, this.settings), this.bms, r.venues, r.kv, this.settings)
+        : catalog;
+    this.lookupProcessor = new LookupProcessor(r.lookups, catalog);
     this.contacts = new ContactService(r.contacts, this.settings);
     this.webhooks = new WebhookService(this.whatsapp, this.alerts, config);
   }

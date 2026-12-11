@@ -3,11 +3,16 @@ import { Logger } from '../lib/Logger';
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** How often to look for website lookups: quickly while someone is browsing, slower otherwise. */
+const LOOKUP_POLL_BUSY_MS = 500;
+const LOOKUP_POLL_IDLE_MS = 2000;
+
 /**
- * The background process. Two independent loops so a slow BookMyShow scan never delays a
- * WhatsApp reminder:
+ * The background process. Independent loops so a slow BookMyShow scan never delays a WhatsApp
+ * reminder:
  *   • checks  — run due watches against BookMyShow
  *   • alerts  — re-send ringing alerts on schedule (+ heartbeat for the dashboard)
+ *   • lookups — answer BookMyShow lookups the website handed over (when it can't run a browser)
  */
 export class Worker {
   private running = false;
@@ -23,7 +28,12 @@ export class Worker {
     const p = this.app.whatsapp.status();
     this.log.info(`started (pid ${process.pid}) · WhatsApp: ${p.label}${p.configured ? '' : ` — NOT CONFIGURED (${p.missing.join(', ')})`}`);
     await this.app.settings.beat({ pid: process.pid, startedAt: this.startedAt });
-    this.loops = [this.loop('checks', () => this.app.engine.runDue()), this.loop('alerts', () => this.alertTick())];
+    const lookups = this.app.lookupProcessor;
+    this.loops = [
+      this.loop('checks', () => this.app.engine.runDue()),
+      this.loop('alerts', () => this.alertTick()),
+      this.loop('lookups', () => lookups.drain(), () => (lookups.busy ? LOOKUP_POLL_BUSY_MS : LOOKUP_POLL_IDLE_MS)),
+    ];
   }
 
   async stop(): Promise<void> {
@@ -38,8 +48,7 @@ export class Worker {
     await this.app.settings.beat({ pid: process.pid, startedAt: this.startedAt, bms: this.app.browser.counters });
   }
 
-  private async loop(name: string, tick: () => Promise<unknown>): Promise<void> {
-    const every = this.app.config.workerTickMs;
+  private async loop(name: string, tick: () => Promise<unknown>, every: () => number = () => this.app.config.workerTickMs): Promise<void> {
     while (this.running) {
       const t = Date.now();
       try {
@@ -47,7 +56,8 @@ export class Worker {
       } catch (err) {
         this.log.error(`${name} tick failed`, err);
       }
-      await sleep(Math.max(250, every - (Date.now() - t)));
+      const interval = every();
+      await sleep(Math.max(Math.min(250, interval), interval - (Date.now() - t)));
     }
   }
 }

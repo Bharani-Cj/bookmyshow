@@ -222,3 +222,31 @@ model BmsCache {
   data      Json
   fetchedAt DateTime @default(now())
 }
+
+enum LookupStatus {
+  PENDING
+  RUNNING
+  DONE
+  FAILED
+}
+
+/// BookMyShow lookups the website hands to the worker, when the website can't run a browser
+/// itself (on Vercel). The worker runs the lookup and stores the answer here.
+model Lookup {
+  id         String       @id @default(cuid())
+  /// CatalogService method, e.g. "theatreDay".
+  op         String
+  args       Json
+  /// op + args: identical requests made close together share one lookup.
+  key        String
+  status     LookupStatus @default(PENDING)
+  result     Json?
+  /// { name, message, fields? } of the error the lookup failed with.
+  error      Json?
+  createdAt  DateTime     @default(now())
+  startedAt  DateTime?
+  finishedAt DateTime?
+
+  @@index([status, createdAt])
+  @@index([key, createdAt])
+}

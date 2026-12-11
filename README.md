@@ -47,6 +47,24 @@ stopped — the header shows *Worker offline* when that happens.
 | `npm run fixtures` | re-capture BookMyShow pages into `tests/fixtures/` |
 | `npm run db:migrate` | create a migration after editing `prisma/schema.prisma` |
 
+### Website on Vercel, worker on your Mac
+
+Vercel can host the website but can't run the worker or the Firefox browser. So the worker runs
+on your Mac, against the same database, and the website hands it every BookMyShow lookup
+(theatre showtimes, movie search, pasted links, theatre refresh) through the `Lookup` table.
+This is automatic on Vercel (`BMS_VIA=worker`).
+
+1. Connect a Postgres database to the Vercel project. Each deploy creates or updates the tables
+   (`vercel-build` runs `prisma migrate deploy`).
+2. In your Mac's `.env`, set `DATABASE_URL` to that database and
+   `APP_URL=https://<your-project>.vercel.app` (the acknowledge links in WhatsApp messages).
+3. `npm run db:seed` once, then keep `npm run worker` running.
+4. Put the WhatsApp settings in both places: Vercel's environment variables (settings page, test
+   message, reply webhooks) and your Mac's `.env` (the worker sends the alerts).
+
+While the worker is stopped the website still opens, but theatre showtimes and movie search
+say *The worker isn't running*.
+
 ## WhatsApp setup
 
 Set `WHATSAPP_PROVIDER` in `.env`. Until you do, it runs in **console** mode: messages are printed
@@ -116,6 +134,8 @@ src/
     notify/          WhatsAppProvider + Meta / Twilio / CallMeBot / Console, DesktopAlarm
     repositories/    Prisma access
     services/        use-cases the API calls: WatchService, CatalogService, ContactService, SettingsService, WebhookService
+                     (+ RelayedCatalogService: CatalogService that hands BookMyShow lookups to the worker)
+    lookups/         LookupRelay (website side) and LookupProcessor (worker side) of those hand-offs
     worker/Worker.ts the background loops
     container.ts     wires every class together (one instance per process)
   app/             Next.js routes: pages + thin API handlers that call services
