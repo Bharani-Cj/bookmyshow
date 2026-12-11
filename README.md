@@ -54,8 +54,10 @@ on your Mac, against the same database, and the website hands it every BookMySho
 (theatre showtimes, movie search, pasted links, theatre refresh) through the `Lookup` table.
 This is automatic on Vercel (`BMS_VIA=worker`).
 
-1. Connect a Postgres database to the Vercel project. Each deploy creates or updates the tables
-   (`vercel-build` runs `prisma migrate deploy`).
+1. Give the Vercel project a Postgres database. Each deploy creates or updates the tables
+   (`vercel-build` runs `prisma migrate deploy`). With Supabase, set `DATABASE_URL` to the
+   **transaction pooler** (port 6543; the session pooler runs out of connections on Vercel) and
+   `DIRECT_DATABASE_URL` to the **session pooler** (port 5432, for migrations).
 2. In your Mac's `.env`, set `DATABASE_URL` to that database and
    `APP_URL=https://<your-project>.vercel.app` (the acknowledge links in WhatsApp messages).
 3. `npm run db:seed` once, then keep `npm run worker` running.
