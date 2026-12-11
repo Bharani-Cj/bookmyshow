@@ -9,6 +9,7 @@
     "dev:web": "next dev",
     "dev:worker": "tsx watch --clear-screen=false worker/index.ts",
     "build": "prisma generate && next build",
+    "vercel-build": "prisma migrate deploy && prisma generate && next build",
     "start": "concurrently -k -n web,worker -c cyan,magenta \"next start\" \"tsx worker/index.ts\"",
     "worker": "tsx worker/index.ts",
     "check": "tsx scripts/check.ts",
